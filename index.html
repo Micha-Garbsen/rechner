@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rechner">
+<meta name="theme-color" content="#0d0f1a">
+<title>Rechner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f1a;
+    --surface: #141623;
+    --card: #1c1f33;
+    --border: #2a2e4a;
+    --accent-s: #38d9a9;
+    --accent-d: #748ffc;
+    --text: #e8eaf6;
+    --muted: #6c7293;
+    --input-bg: #111322;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 52px 20px 20px;
+    background: linear-gradient(180deg, #0a0c18 0%, var(--bg) 100%);
+    flex-shrink: 0;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .header h1 span.s { color: var(--accent-s); }
+  .header h1 span.d { color: var(--accent-d); }
+  .header p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 16px;
+    flex-shrink: 0;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab.active-s {
+    background: #0d2e28;
+    border-color: var(--accent-s);
+    color: var(--accent-s);
+  }
+  .tab.active-d {
+    background: #151a38;
+    border-color: var(--accent-d);
+    color: var(--accent-d);
+  }
+
+  /* ── SCROLL CONTENT ── */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px 32px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── FIELDS ── */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  select {
+    width: 100%;
+    padding: 13px 14px;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent-s);
+  }
+  .panel-d input:focus, .panel-d select:focus {
+    border-color: var(--accent-d);
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236c7293' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+  }
+
+  /* ── MODUS BUTTONS (Daten) ── */
+  .modus-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .modus-btn {
+    padding: 12px 14px;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .modus-btn .icon { margin-right: 8px; font-size: 14px; }
+  .modus-btn.active {
+    background: #151a38;
+    border-color: var(--accent-d);
+    color: var(--accent-d);
+  }
+
+  /* ── CALCULATE BUTTON ── */
+  .btn-calc {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-calc:active { transform: scale(0.98); opacity: 0.85; }
+  .btn-s { background: var(--accent-s); color: #0a2922; }
+  .btn-d { background: var(--accent-d); color: #0a0d2e; }
+
+  /* ── RESULT ── */
+  .result-box {
+    margin-top: 14px;
+    padding: 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    animation: fadeUp 0.25s ease;
+    display: none;
+  }
+  .result-box.ok-s {
+    background: #0a2922;
+    border: 1.5px solid var(--accent-s);
+    color: var(--accent-s);
+    display: block;
+  }
+  .result-box.ok-d {
+    background: #0d1135;
+    border: 1.5px solid var(--accent-d);
+    color: var(--accent-d);
+    display: block;
+  }
+  .result-box.err {
+    background: #1f0f10;
+    border: 1.5px solid #f87171;
+    color: #f87171;
+    display: block;
+  }
+  .result-value {
+    font-size: 22px;
+    font-weight: 600;
+    display: block;
+    margin-top: 4px;
+  }
+  .result-label {
+    font-size: 11px;
+    opacity: 0.7;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── ROW ── */
+  .row { display: flex; gap: 10px; }
+  .row .field { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span class="s">Speicher</span> &amp; <span class="d">Daten</span></h1>
+  <p>// rechner v1.0</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active-s" onclick="switchTab('s')" id="tab-s">💾 Speicher</button>
+  <button class="tab" onclick="switchTab('d')" id="tab-d">📡 Datenübertragung</button>
+</div>
+
+<div class="content">
+
+  <!-- ── SPEICHER PANEL ── -->
+  <div class="panel active" id="panel-s">
+    <div class="card">
+      <div class="card-title">Einheiten</div>
+
+      <div class="row">
+        <div class="field">
+          <label>Von Einheit</label>
+          <select id="sp-von">
+            <option value="byte">Byte</option>
+            <option value="kb">KB</option>
+            <option value="mb" selected>MB</option>
+            <option value="gb">GB</option>
+            <option value="tb">TB</option>
+            <option value="kib">KiB</option>
+            <option value="mib">MiB</option>
+            <option value="gib">GiB</option>
+            <option value="tib">TiB</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Nach Einheit</label>
+          <select id="sp-nach">
+            <option value="byte">Byte</option>
+            <option value="kb">KB</option>
+            <option value="mb">MB</option>
+            <option value="gb" selected>GB</option>
+            <option value="tb">TB</option>
+            <option value="kib">KiB</option>
+            <option value="mib">MiB</option>
+            <option value="gib">GiB</option>
+            <option value="tib">TiB</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Menge</label>
+        <input type="number" id="sp-menge" placeholder="z.B. 1024" inputmode="decimal" step="any">
+      </div>
+
+      <button class="btn-calc btn-s" onclick="rechneSpeichers()">Umrechnen →</button>
+
+      <div class="result-box" id="sp-result"></div>
+    </div>
+  </div>
+
+  <!-- ── DATEN PANEL ── -->
+  <div class="panel panel-d" id="panel-d">
+    <div class="card">
+      <div class="card-title">Was berechnen?</div>
+      <div class="modus-grid">
+        <button class="modus-btn active" onclick="setModus(1)" id="m1">
+          <span class="icon">📶</span> Datenübertragungsrate (MB/s)
+        </button>
+        <button class="modus-btn" onclick="setModus(2)" id="m2">
+          <span class="icon">⏱</span> Dauer der Übertragung (Min)
+        </button>
+        <button class="modus-btn" onclick="setModus(3)" id="m3">
+          <span class="icon">📦</span> Datenmenge der Übertragung (MB)
+        </button>
+      </div>
+    </div>
+
+    <div class="card" id="dt-felder">
+      <!-- dynamisch befüllt -->
+    </div>
+
+    <div id="dt-result-wrap"></div>
+  </div>
+
+</div>
+
+<script>
+const FAKTOREN = {
+  byte: 1,
+  kb: 1000,
+  mb: 1000**2,
+  gb: 1000**3,
+  tb: 1000**4,
+  kib: 1024,
+  mib: 1024**2,
+  gib: 1024**3,
+  tib: 1024**4
+};
+
+let aktiverModus = 1;
+
+function switchTab(t) {
+  document.getElementById('panel-s').classList.toggle('active', t === 's');
+  document.getElementById('panel-d').classList.toggle('active', t === 'd');
+  document.getElementById('tab-s').className = 'tab' + (t === 's' ? ' active-s' : '');
+  document.getElementById('tab-d').className = 'tab' + (t === 'd' ? ' active-d' : '');
+}
+
+function rechneSpeichers() {
+  const mengeRaw = document.getElementById('sp-menge').value.replace(',', '.');
+  const von  = document.getElementById('sp-von').value;
+  const nach = document.getElementById('sp-nach').value;
+  const box  = document.getElementById('sp-result');
+
+  const menge = parseFloat(mengeRaw);
+  if (isNaN(menge)) {
+    box.className = 'result-box err';
+    box.innerHTML = '⚠ Bitte eine gültige Zahl eingeben.';
+    return;
+  }
+  const ergebnis = menge * FAKTOREN[von] / FAKTOREN[nach];
+  const fmt = n => n < 0.0001 ? n.toExponential(4) : parseFloat(n.toPrecision(8)).toLocaleString('de-DE', { maximumFractionDigits: 6 });
+
+  box.className = 'result-box ok-s';
+  box.innerHTML = `<span class="result-label">Ergebnis</span>
+<span class="result-value">${fmt(ergebnis)} ${nach.toUpperCase()}</span>
+<span style="font-size:12px;opacity:0.6;margin-top:6px;display:block">${menge.toLocaleString('de-DE')} ${von.toUpperCase()} = ${fmt(ergebnis)} ${nach.toUpperCase()}</span>`;
+}
+
+function setModus(m) {
+  aktiverModus = m;
+  [1,2,3].forEach(i => {
+    document.getElementById('m'+i).classList.toggle('active', i === m);
+  });
+  renderFelder();
+  document.getElementById('dt-result-wrap').innerHTML = '';
+}
+
+function renderFelder() {
+  const felder = {
+    1: [['Größe der Übertragung (MB)', 'dt-mb', 'z.B. 700'], ['Zeit in Sekunden', 'dt-sek', 'z.B. 60']],
+    2: [['Geschwindigkeit (MB/s)', 'dt-mbs', 'z.B. 100'], ['Größe der Übertragung (MB)', 'dt-mb', 'z.B. 700']],
+    3: [['Zeit in Sekunden', 'dt-sek', 'z.B. 60'], ['Geschwindigkeit (MB/s)', 'dt-mbs', 'z.B. 100']],
+  };
+  const container = document.getElementById('dt-felder');
+  container.innerHTML = '<div class="card-title">Eingabe</div>' +
+    felder[aktiverModus].map(([label, id, ph]) => `
+      <div class="field">
+        <label>${label}</label>
+        <input type="number" id="${id}" placeholder="${ph}" inputmode="decimal" step="any">
+      </div>`).join('') +
+    `<button class="btn-calc btn-d" onclick="rechneDaten()">Berechnen →</button>`;
+}
+
+function rechneDaten() {
+  const get = id => {
+    const el = document.getElementById(id);
+    return el ? parseFloat(el.value.replace(',', '.')) : NaN;
+  };
+  const wrap = document.getElementById('dt-result-wrap');
+
+  let ergebnis, einheit, name;
+  try {
+    if (aktiverModus === 1) {
+      const d = get('dt-mb'), t = get('dt-sek');
+      if (isNaN(d) || isNaN(t)) throw new Error('Bitte alle Felder ausfüllen.');
+      if (t === 0) throw new Error('Zeit darf nicht 0 sein.');
+      ergebnis = d / t; einheit = 'MB/s'; name = 'Datenübertragungsrate';
+    } else if (aktiverModus === 2) {
+      const c = get('dt-mbs'), d = get('dt-mb');
+      if (isNaN(c) || isNaN(d)) throw new Error('Bitte alle Felder ausfüllen.');
+      if (c === 0) throw new Error('Geschwindigkeit darf nicht 0 sein.');
+      ergebnis = (d / c) / 60; einheit = 'Minuten'; name = 'Dauer der Übertragung';
+    } else {
+      const t = get('dt-sek'), c = get('dt-mbs');
+      if (isNaN(t) || isNaN(c)) throw new Error('Bitte alle Felder ausfüllen.');
+      ergebnis = c * t; einheit = 'MB'; name = 'Datenmenge der Übertragung';
+    }
+
+    const fmt = n => parseFloat(n.toPrecision(6)).toLocaleString('de-DE', { maximumFractionDigits: 4 });
+    wrap.innerHTML = `<div class="card result-box ok-d" style="display:block;margin-top:0">
+      <span class="result-label">${name}</span>
+      <span class="result-value">${fmt(ergebnis)} ${einheit}</span>
+    </div>`;
+  } catch(e) {
+    wrap.innerHTML = `<div class="card result-box err" style="display:block;margin-top:0">⚠ ${e.message}</div>`;
+  }
+}
+
+renderFelder();
+</script>
+</body>
+</html>
